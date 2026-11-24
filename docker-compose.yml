@@ -35,6 +35,16 @@ services:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/users?sslmode=disable
       NOTIFICATION_API_URL: http://notification-api:8087
       PAYMENTS_API_URL: http://payments-api:8089
+      FRONTEND_URL: ${NEXTAUTH_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URL: ${NEXTAUTH_URL}/api/account/auth/google/callback
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      MAILGUN_API_KEY: ${MAILGUN_API_KEY:-}
+      MAILGUN_DOMAIN: ${MAILGUN_DOMAIN:-}
+      MAILGUN_FROM_EMAIL: ${MAILGUN_FROM_EMAIL:-}
+      MAILGUN_API_BASE: ${MAILGUN_API_BASE:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -73,7 +83,7 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY}
       RESUME_API_URL: http://resume-api:8082
       JOB_API_URL: http://job-api:8084
-        expose:
+    expose:
       - "8083"
 
   job-api:
@@ -158,13 +168,11 @@ services:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/notifications?sslmode=disable
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       ACCOUNT_API_URL: http://account-api:8081
-    depends_on:
-      postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_started
-    expose:
-      - "8087"
+      ABLY_API_KEY: ${ABLY_API_KEY:-}
+      MAILGUN_API_KEY: ${MAILGUN_API_KEY:-}
+      MAILGUN_DOMAIN: ${MAILGUN_DOMAIN:-}
+      MAILGUN_FROM_EMAIL: ${MAILGUN_FROM_EMAIL:-}
+      MAILGUN_API_BASE: ${MAILGUN_API_BASE:-}
 
   chat-api:
     image: ghcr.io/9itchi-pfe/9itchi-chat-api:${TAG:-latest}
@@ -179,6 +187,7 @@ services:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/chat?sslmode=disable
       ACCOUNT_API_URL: http://account-api:8081
       NOTIFICATION_API_URL: http://notification-api:8087
+      ABLY_API_KEY: ${ABLY_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -198,6 +207,11 @@ services:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/payments?sslmode=disable
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       ACCOUNT_API_URL: http://account-api:8081
+      FRONTEND_URL: ${NEXTAUTH_URL}
+      FLOUCI_PUBLIC_KEY: ${FLOUCI_PUBLIC_KEY:-}
+      FLOUCI_PRIVATE_KEY: ${FLOUCI_PRIVATE_KEY:-}
+      FLOUCI_WEBHOOK_SECRET: ${FLOUCI_WEBHOOK_SECRET:-}
+      FLOUCI_WEBHOOK_URL: ${NEXTAUTH_URL}/api/payments/webhooks/flouci
     depends_on:
       postgres:
         condition: service_healthy
