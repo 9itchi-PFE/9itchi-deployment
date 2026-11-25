@@ -17,8 +17,9 @@ Traffic path: Cloudflare tunnel (`https://localhost:443`, origin server name `9i
 
 ### Deploys
 
-Each service repo's `build.yml` builds and pushes its image to ghcr, then installs `cloudflared`, SSHes to `ssh.9itchi-pfe.com` through the tunnel and runs [server/deploy.sh](server/deploy.sh) with the service name. The script pulls that image (with retries), recreates the container, waits until it is healthy and reloads nginx.
+Each service repo's `build.yml` builds and pushes its image to ghcr, then sends a `service-built` event to this repo (using its `DISPATCH_TOKEN` secret). [.github/workflows/deploy.yml](.github/workflows/deploy.yml) then installs `cloudflared`, SSHes to `ssh.9itchi-pfe.com` through the tunnel and runs [server/deploy.sh](server/deploy.sh) with the service name. The script pulls that image (with retries), recreates the container, waits until it is healthy and reloads nginx. To redeploy by hand, run the workflow from the Actions tab and give the service name.
 
-- Secret `DEPLOY_SSH_KEY` (organization secret): private key of a dedicated deploy key. Its public half is in the server's `~/.ssh/authorized_keys` as `restrict,command="$HOME/production/9itchi-pfe/deploy.sh" ssh-ed25519 ...`, so it can only run `deploy.sh`, which accepts only the known service names.
-- Secrets `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET`: only needed if a Cloudflare Access policy protects `ssh.9itchi-pfe.com`.
-- The workflow pins the server's SSH host key; update it in every `build.yml` if the host key changes.
+- `DISPATCH_TOKEN` (organization secret, set on every service repo): a token allowed to create repository dispatch events on this repo (fine-grained PAT with Contents read/write on it, or a classic PAT with `repo`). The service workflows dispatch to `<owner>/9itchi-deployment`, so this repo must live in the same GitHub organization as the services.
+- `DEPLOY_SSH_KEY` (secret of this repo only): private key of a dedicated deploy key. Its public half is in the server's `~/.ssh/authorized_keys` as `restrict,command="$HOME/production/9itchi-pfe/deploy.sh" ssh-ed25519 ...`, so it can only run `deploy.sh`, which accepts only the known service names.
+- `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` (this repo): only needed if a Cloudflare Access policy protects `ssh.9itchi-pfe.com`.
+- The workflow pins the server's SSH host key; update it in `deploy.yml` if the host key changes.

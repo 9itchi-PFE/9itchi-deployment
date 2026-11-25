@@ -1,0 +1,44 @@
+name: Deploy
+
+# Each service's build workflow sends a `service-built` event once its image is on ghcr.
+# This workflow then updates that one container on the server over the Cloudflare tunnel.
+on:
+  repository_dispatch:
+    types: [service-built]
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Service to update (for example client, account-api)
+        required: true
+
+# One deploy at a time; a newer one for the same service waits instead of cancelling a running update.
+concurrency:
+  group: deploy-${{ github.event.client_payload.service || github.event.inputs.service }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy ${{ github.event.client_payload.service || github.event.inputs.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Deploy to server
+        env:
+          SERVICE: ${{ github.event.client_payload.service || github.event.inputs.service }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          case " account-api ai-api chat-api client email-api job-api notification-api payments-api resume-api schedule-api statistics-api tracker-api " in
+            *" $SERVICE "*) ;;
+            *) echo "::error::unknown service '$SERVICE'"; exit 1 ;;
+          esac
+          if [ -z "$DEPLOY_SSH_KEY" ]; then echo "::error::DEPLOY_SSH_KEY is not set"; exit 1; fi
+          curl -fsSL -o /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+          sudo dpkg -i /tmp/cloudflared.deb
+          install -m 700 -d ~/.ssh
+          echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          echo "ssh.9itchi-pfe.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsXcJ1i+jrKs5kl7O6ZLPLvEAc0NVviXuiBIYEfr2Dw" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 \
+            -o "ProxyCommand=cloudflared access ssh --hostname ssh.9itchi-pfe.com" \
+            lborx@ssh.9itchi-pfe.com "$SERVICE"
