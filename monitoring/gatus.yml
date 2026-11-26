@@ -1,0 +1,110 @@
+# The watch of 9itchi (Gatus): every service, the database, the broker, the AI and the PFE book imports.
+# It runs inside the compose network and is never exposed by nginx. Alerts go by email to WATCH_ALERT_TO.
+# ${...} values come from .env.production (a literal $ would be written $$).
+
+storage:
+  type: sqlite
+  path: /data/gatus.db
+
+ui:
+  title: 9itchi · état des services
+  header: 9itchi
+
+alerting:
+  email:
+    from: "${WATCH_ALERT_FROM}"
+    username: "${WATCH_SMTP_USERNAME}"
+    password: "${WATCH_SMTP_PASSWORD}"
+    host: "${WATCH_SMTP_HOST}"
+    port: ${WATCH_SMTP_PORT}
+    to: "${WATCH_ALERT_TO}"
+    default-alert:
+      # Three checks in a row before an email, two good ones before the « resolved » email.
+      failure-threshold: 3
+      success-threshold: 2
+      send-on-resolved: true
+
+# One shape for every service: its /health answers 200 within 3 seconds.
+x-service: &service
+  group: services
+  interval: 1m
+  client:
+    timeout: 3s
+  conditions:
+    - "[STATUS] == 200"
+    - "[RESPONSE_TIME] < 3000"
+  alerts:
+    - type: email
+
+endpoints:
+  - name: site
+    <<: *service
+    url: "http://client:3000/robots.txt"
+  - { name: account-api, <<: *service, url: "http://account-api:8081/health" }
+  - { name: resume-api, <<: *service, url: "http://resume-api:8082/health" }
+  - { name: ai-api, <<: *service, url: "http://ai-api:8083/health" }
+  - { name: job-api, <<: *service, url: "http://job-api:8084/health" }
+  - { name: email-api, <<: *service, url: "http://email-api:8085/health" }
+  - { name: tracker-api, <<: *service, url: "http://tracker-api:8086/health" }
+  - { name: notification-api, <<: *service, url: "http://notification-api:8087/health" }
+  - { name: chat-api, <<: *service, url: "http://chat-api:8088/health" }
+  - { name: payments-api, <<: *service, url: "http://payments-api:8089/health" }
+  - { name: statistics-api, <<: *service, url: "http://statistics-api:8090/health" }
+  - { name: schedule-api, <<: *service, url: "http://schedule-api:8091/health" }
+
+  - name: postgres
+    group: infrastructure
+    url: "tcp://postgres:5432"
+    interval: 1m
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: email
+  - name: rabbitmq
+    group: infrastructure
+    url: "tcp://rabbitmq:5672"
+    interval: 1m
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: email
+  - name: backups
+    group: infrastructure
+    # The backup container answers while its schedule runs; the dump files themselves are checked by hand (README).
+    url: "http://pg-backup:8080/"
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
+    alerts:
+      - type: email
+
+  # The AI fails in a row: no provider key, quota spent, provider down. Read with the internal key.
+  - name: ai-providers
+    group: features
+    url: "http://ai-api:8083/internal/health/ai"
+    interval: 2m
+    headers:
+      x-api-key: "${INTERNAL_API_KEY}"
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].consecutive_failures < 3"
+    alerts:
+      - type: email
+        failure-threshold: 1
+        description: "Plusieurs appels à l’IA ont échoué d’affilée (clé, quota ou fournisseur en panne)."
+
+  # A PFE book whose reading failed in the last 24 hours, or a reading stuck: the team should open « PFE books ».
+  - name: pfe-book-imports
+    group: features
+    url: "http://job-api:8084/internal/health/books"
+    interval: 10m
+    headers:
+      x-api-key: "${INTERNAL_API_KEY}"
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].failed_last_24h == 0"
+      - "[BODY].stuck == 0"
+    alerts:
+      - type: email
+        failure-threshold: 1
+        description: "Un PFE book n’a pas pu être lu (ou sa lecture est bloquée) : ouvre Admin > PFE books et clique Réessayer."
