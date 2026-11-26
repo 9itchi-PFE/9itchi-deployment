@@ -112,6 +112,14 @@ services:
       AI_API_URL: http://ai-api:8083
       ACCOUNT_API_URL: http://account-api:8081
       FRONTEND_URL: ${NEXTAUTH_URL}
+      ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      JSEARCH_API_KEY: ${JSEARCH_API_KEY:-}
+      THEIRSTACK_API_KEY: ${THEIRSTACK_API_KEY:-}
+      CAREERJET_AFFID: ${CAREERJET_AFFID:-}
+      BOARD_QUERIES: ${BOARD_QUERIES:-}
+      BOARD_COUNTRIES: ${BOARD_COUNTRIES:-}
+      THEIRSTACK_COUNTRIES: ${THEIRSTACK_COUNTRIES:-}
     depends_on:
       postgres:
         condition: service_healthy
