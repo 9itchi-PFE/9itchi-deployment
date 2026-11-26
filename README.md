@@ -23,3 +23,37 @@ Each service repo's `build.yml` builds and pushes its image to ghcr, then sends 
 - `DEPLOY_SSH_KEY` (secret of this repo only): private key of a dedicated deploy key. Its public half is in the server's `~/.ssh/authorized_keys` as `restrict,command="$HOME/production/9itchi-pfe/deploy.sh" ssh-ed25519 ...`, so it can only run `deploy.sh`, which accepts only the known service names.
 - `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` (this repo): only needed if a Cloudflare Access policy protects `ssh.9itchi-pfe.com`.
 - The workflow pins the server's SSH host key; update it in `deploy.yml` if the host key changes.
+
+## Watch and backups
+
+### The watch (Gatus, `monitoring/gatus.yml`)
+
+Checks, from inside the compose network:
+
+| What | How | Every |
+| --- | --- | --- |
+| the site and the 11 services | `GET /health` (site: `/robots.txt`) answers 200 within 3 s | 1 min |
+| PostgreSQL, RabbitMQ | TCP connection | 1 min |
+| the backups container | answers on its health port | 5 min |
+| the AI | ai-api `GET /internal/health/ai` (internal key): fewer than 3 failed calls in a row | 2 min |
+| PFE book imports | job-api `GET /internal/health/books` (internal key): no reading failed in the last 24 h, none stuck | 10 min |
+
+An email goes to `WATCH_ALERT_TO` after 3 failed checks in a row (1 for the AI and the book imports), and another when it is back (2 good checks). Set the `WATCH_*` values in `.env.production`; with them empty the page still works but sends nothing. The page is bound to the server's `127.0.0.1:${WATCH_PORT}` only: `ssh -L 8099:127.0.0.1:8099 <server>`, then open http://localhost:8099.
+
+### Backups (`pg-backup`)
+
+Every database is dumped at 03:15 (Tunis time) into `./backups` on the server: `last/` (latest of each), `daily/` (7 days), `weekly/` (4 weeks), `monthly/` (6 months). Check now and then that `backups/last/*-latest.sql.gz` have today's date.
+
+Restore one database (example: `jobs`), with its service stopped:
+
+```
+docker compose --env-file .env.production stop job-api
+docker compose --env-file .env.production exec postgres dropdb -U postgres jobs
+docker compose --env-file .env.production exec postgres createdb -U postgres jobs
+gunzip -c backups/last/jobs-latest.sql.gz | docker compose --env-file .env.production exec -T postgres psql -U postgres -d jobs
+docker compose --env-file .env.production start job-api
+```
+
+The dumps stay on the same server as the database: copy `backups/` elsewhere as well (another machine, a drive) to survive the loss of the server.
+
+`watch` and `pg-backup` are not built by the services: start them once with `docker compose --env-file .env.production up -d watch pg-backup` after copying `docker-compose.yml` and `monitoring/`.

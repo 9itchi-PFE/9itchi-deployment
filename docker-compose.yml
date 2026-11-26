@@ -209,11 +209,15 @@ services:
       ITCHI_ENCRYPTION_KEY: ${ITCHI_ENCRYPTION_KEY}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/chat?sslmode=disable
+      # support.replied: notification-api emails the student when the team answers.
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       ACCOUNT_API_URL: http://account-api:8081
       NOTIFICATION_API_URL: http://notification-api:8087
       ABLY_API_KEY: ${ABLY_API_KEY:-}
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     expose:
       - "8088"
@@ -315,6 +319,49 @@ services:
     expose:
       - "3000"
 
+  # The watch (Gatus): checks every service, the database, the broker, the AI and the PFE book imports, and emails
+  # the team (WATCH_ALERT_TO) after three failed checks. Not published: see README « Watch and backups ».
+  watch:
+    image: twinproduction/gatus:v5.36.0
+    restart: unless-stopped
+    environment:
+      GATUS_CONFIG_PATH: /config/config.yaml
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      WATCH_ALERT_FROM: ${WATCH_ALERT_FROM:-}
+      WATCH_ALERT_TO: ${WATCH_ALERT_TO:-}
+      WATCH_SMTP_HOST: ${WATCH_SMTP_HOST:-}
+      WATCH_SMTP_PORT: ${WATCH_SMTP_PORT:-587}
+      WATCH_SMTP_USERNAME: ${WATCH_SMTP_USERNAME:-}
+      WATCH_SMTP_PASSWORD: ${WATCH_SMTP_PASSWORD:-}
+    volumes:
+      - ./monitoring/gatus.yml:/config/config.yaml:ro
+      - watch-data:/data
+    ports:
+      # On the server only (127.0.0.1): open it through an SSH tunnel, never from the internet.
+      - "127.0.0.1:${WATCH_PORT:-8099}:8080"
+
+  # Daily dumps of every database (03:15 Tunis), kept 7 days, 4 weeks and 6 months, in ./backups on the host.
+  pg-backup:
+    image: prodrigestivill/postgres-backup-local:16
+    restart: unless-stopped
+    environment:
+      TZ: Africa/Tunis
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: users,resumes,jobs,emails,tracking,notifications,chat,payments,statistics,schedule
+      POSTGRES_EXTRA_OPTS: "-Z1 --schema=public --blobs"
+      SCHEDULE: "15 3 * * *"
+      BACKUP_KEEP_DAYS: 7
+      BACKUP_KEEP_WEEKS: 4
+      BACKUP_KEEP_MONTHS: 6
+      HEALTHCHECK_PORT: 8080
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   nginx:
     image: nginx:1.27-alpine
     restart: unless-stopped
@@ -342,3 +389,4 @@ services:
 
 volumes:
   postgres-data:
+  watch-data:

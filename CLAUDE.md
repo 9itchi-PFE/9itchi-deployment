@@ -4,6 +4,7 @@ Production stack for one VPS: `docker-compose.yml` + nginx + certbot. Images `gh
 ## Contents
 - Compose: `postgres:16-alpine` (volume `postgres-data`, `initdb/01-create-databases.sql` creates users, resumes, jobs, emails, tracking, notifications, chat, payments, statistics, schedule), `rabbitmq:3-management-alpine`, `nginx:1.27-alpine`, 11 `*-api` services + `client`. Service names have no `9itchi-` prefix.
 - `nginx/nginx.conf`: `/api/<svc>/` -> service root (ports 8081-8091); `^/api/[a-z]+/internal/` -> 404; `/api/account/auth/` rate limited (10 r/s, burst 30); `/t/` -> tracker; `/` -> client:3000; ACME at `/.well-known/acme-challenge/`. TLS 1.2/1.3, `client_max_body_size 25m`, 32k buffers (large Auth.js cookies). No HTTP->HTTPS redirect.
+- `watch` (Gatus `twinproduction/gatus:v5.36.0`, `monitoring/gatus.yml`): `/health` of the site and 11 services, Postgres/RabbitMQ TCP, backups, ai-api `/internal/health/ai` and job-api `/internal/health/books` (internal key); emails `WATCH_ALERT_TO` over SMTP (`WATCH_*`; empty = no email). Page on `127.0.0.1:${WATCH_PORT:-8099}` only. `pg-backup` (`prodrigestivill/postgres-backup-local:16`): every DB at 03:15 Tunis into `./backups` (gitignored), 7 d / 4 w / 6 m; restore in README.
 - `certbot.sh selfsigned|issue|renew` (`DOMAIN`, default `9itchi-pfe.com`; reloads nginx via `docker compose --env-file .env.production`).
 - Env template `.env.example` (names only; real `.env.production` never committed or printed).
 
