@@ -19,7 +19,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy ${{ github.event.client_payload.service || github.event.inputs.service }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, 9itchi]
     timeout-minutes: 20
     steps:
       - name: Deploy to server
@@ -34,11 +34,17 @@ jobs:
             *) echo "::error::unknown service '$SERVICE'"; exit 1 ;;
           esac
           if [ -z "$DEPLOY_SSH_KEY" ]; then echo "::error::DEPLOY_SSH_KEY is not set"; exit 1; fi
-          curl -fsSL -o /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
-          sudo dpkg -i /tmp/cloudflared.deb
-          install -m 700 -d ~/.ssh
-          echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
-          echo "ssh.9itchi-pfe.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsXcJ1i+jrKs5kl7O6ZLPLvEAc0NVviXuiBIYEfr2Dw" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 \
+          # The runner is the home server itself: cloudflared is already installed there (no sudo on it),
+          # and the key and known_hosts stay in the job's temp dir so the server's own ~/.ssh is untouched.
+          if ! command -v cloudflared >/dev/null; then
+            curl -fsSL -o /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+            sudo dpkg -i /tmp/cloudflared.deb
+          fi
+          D="$RUNNER_TEMP/deploy-ssh"
+          install -m 700 -d "$D"
+          trap 'rm -rf "$D"' EXIT
+          echo "$DEPLOY_SSH_KEY" > "$D/deploy_key" && chmod 600 "$D/deploy_key"
+          echo "ssh.9itchi-pfe.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsXcJ1i+jrKs5kl7O6ZLPLvEAc0NVviXuiBIYEfr2Dw" > "$D/known_hosts"
+          ssh -i "$D/deploy_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$D/known_hosts" -o ConnectTimeout=30 \
             -o "ProxyCommand=cloudflared access ssh --hostname ssh.9itchi-pfe.com" \
             lborx@ssh.9itchi-pfe.com "$SERVICE"
