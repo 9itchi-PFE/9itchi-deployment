@@ -11,9 +11,11 @@ Public API is path-based: `/api/<service>/...` (e.g. `/api/account/auth/login`).
 
 ## Production (shared Ubuntu server)
 
-Layout on the server, in `~/production/9itchi-pfe`: `docker-compose.yml`, `nginx/`, `.env.production`, `deploy.sh`, `renew-cert.sh`. Copy `docker-compose.yml` and `nginx/` from this repo when they change, then `docker compose --env-file .env.production up -d`.
+Layout on the server, in `~/production/9itchi-pfe`: `docker-compose.yml`, `nginx/`, `.env.production`, `deploy.sh`, `certbot.sh`. Copy `docker-compose.yml` and `nginx/` from this repo when they change, then `docker compose --env-file .env.production up -d`. `.env.production` sets `HTTP_PORT=127.0.0.1:8180` and `HTTPS_PORT=127.0.0.1:8443`.
 
-Traffic path: Cloudflare tunnel (`https://localhost:443`, origin server name `9itchi-pfe.com`) -> Coachify's nginx, which terminates TLS for `9itchi-pfe.com` using [server/coachify-vhost-9itchi.conf](server/coachify-vhost-9itchi.conf) -> the 9itchi nginx on `172.18.0.1:8180` -> services. The certificate is renewed weekly by cron running [server/renew-cert.sh](server/renew-cert.sh).
+Traffic path: Cloudflare tunnel (`https://localhost:443`, origin server name `9itchi-pfe.com`) -> the shared edge proxy ([edge/](edge/), `~/production/edge`, owns `127.0.0.1:443`) -> by SNI, without decrypting -> the 9itchi nginx on `127.0.0.1:8443`, which terminates TLS -> services. Coachify's nginx sits on `127.0.0.1:9443` behind the same edge; either site can run alone.
+
+Certificate: Let's Encrypt in `certbot/conf`, issued once with `./certbot.sh issue` (HTTP-01 through the tunnel). The `certbot` service renews it twice a day and nginx reloads every 12 h: no cron.
 
 ### Deploys
 
