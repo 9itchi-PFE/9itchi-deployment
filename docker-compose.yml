@@ -43,6 +43,11 @@ services:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/users?sslmode=disable
       NOTIFICATION_API_URL: http://notification-api:8087
       PAYMENTS_API_URL: http://payments-api:8089
+      RESUME_API_URL: http://resume-api:8082
+      EMAIL_API_URL: http://email-api:8085
+      JOB_API_URL: http://job-api:8084
+      CHAT_API_URL: http://chat-api:8088
+      TRACKER_API_URL: http://tracker-api:8086
       FRONTEND_URL: ${NEXTAUTH_URL}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
@@ -97,6 +102,7 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-}
       LLAMA_CLOUD_API_KEY: ${LLAMA_CLOUD_API_KEY:-}
+      STATISTICS_API_URL: http://statistics-api:8090
     expose:
       - "8083"
 
@@ -195,6 +201,7 @@ services:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/notifications?sslmode=disable
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       ACCOUNT_API_URL: http://account-api:8081
+      EMAIL_API_URL: http://email-api:8085
       ABLY_API_KEY: ${ABLY_API_KEY:-}
       MAILGUN_API_KEY: ${MAILGUN_API_KEY:-}
       MAILGUN_DOMAIN: ${MAILGUN_DOMAIN:-}
@@ -294,6 +301,8 @@ services:
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/schedule?sslmode=disable
       EMAIL_API_URL: http://email-api:8085
       JOB_API_URL: http://job-api:8084
+      PAYMENTS_API_URL: http://payments-api:8089
+      RESUME_API_URL: http://resume-api:8082
     depends_on:
       postgres:
         condition: service_healthy
