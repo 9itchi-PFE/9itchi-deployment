@@ -19,7 +19,10 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
+      # Each check boots an Erlang VM (>100% CPU for ~2 s): every 60 s once up, every 5 s while starting.
+      interval: 60s
+      start_period: 60s
+      start_interval: 5s
       timeout: 10s
       retries: 20
 
