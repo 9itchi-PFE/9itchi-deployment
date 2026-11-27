@@ -2,7 +2,7 @@
 # TLS helper for the nginx container (run from the deployment folder on the server).
 #   ./certbot.sh selfsigned   temporary self-signed cert so nginx can start
 #   ./certbot.sh issue        Let's Encrypt cert (HTTP-01 over the public hostname); keeps the self-signed one on failure
-#   ./certbot.sh renew        renew + reload nginx (cron: 17 3 * * * cd <dir> && ./certbot.sh renew)
+#   ./certbot.sh renew        renew now + reload nginx (the compose `certbot` service already renews twice a day: no cron)
 set -euo pipefail
 cd "$(dirname "$0")"
 D="${DOMAIN:-9itchi-pfe.com}"

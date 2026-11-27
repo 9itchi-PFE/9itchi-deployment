@@ -1,0 +1,12 @@
+# Shared TLS edge for a server that hosts several sites (9itchi, Coachify).
+# It owns 127.0.0.1:443, the origin of every Cloudflare tunnel, and passes each connection to the site's own
+# nginx by SNI without decrypting it: each site keeps its own certificate, and a stopped site only fails itself.
+# Start: docker compose up -d   (from this folder on the server, ~/production/edge)
+services:
+  edge:
+    image: nginx:1.27-alpine
+    container_name: edge
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
