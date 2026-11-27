@@ -160,6 +160,13 @@ services:
       GMAIL_REDIRECT_URL: ${NEXTAUTH_URL}/api/email/gmail/callback
       CLIENT_URL: ${NEXTAUTH_URL}
       TRACKER_PUBLIC_URL: ${NEXTAUTH_URL}
+      STATISTICS_API_URL: http://statistics-api:8090
+      RECRUITER_CHAIN: ${RECRUITER_CHAIN:-website,hunter,apollo}
+      COMPANY_DISCOVERY: ${COMPANY_DISCOVERY:-hunter}
+      HUNTER_API_KEY: ${HUNTER_API_KEY:-}
+      APOLLO_API_KEY: ${APOLLO_API_KEY:-}
+      HUNTER_MONTHLY_CAP: ${HUNTER_MONTHLY_CAP:-50}
+      APOLLO_MONTHLY_CAP: ${APOLLO_MONTHLY_CAP:-50}
     depends_on:
       postgres:
         condition: service_healthy
