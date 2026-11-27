@@ -159,6 +159,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GMAIL_REDIRECT_URL: ${NEXTAUTH_URL}/api/email/gmail/callback
       CLIENT_URL: ${NEXTAUTH_URL}
+      TRACKER_PUBLIC_URL: ${NEXTAUTH_URL}
     depends_on:
       postgres:
         condition: service_healthy
