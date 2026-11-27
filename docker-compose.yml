@@ -288,6 +288,8 @@ services:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       ACCOUNT_API_URL: http://account-api:8081
       PAYMENTS_API_URL: http://payments-api:8089
+      HUNTER_API_KEY: ${HUNTER_API_KEY:-}
+      APOLLO_API_KEY: ${APOLLO_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
