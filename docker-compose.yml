@@ -297,6 +297,15 @@ services:
       PAYMENTS_API_URL: http://payments-api:8089
       HUNTER_API_KEY: ${HUNTER_API_KEY:-}
       APOLLO_API_KEY: ${APOLLO_API_KEY:-}
+      # Every provider key, only to list the server keys on Crédits (and the Hunter/Apollo balance); never logged.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      LLAMA_CLOUD_API_KEY: ${LLAMA_CLOUD_API_KEY:-}
+      QUICK_ENRICH_KEY: ${QUICK_ENRICH_KEY:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      JSEARCH_API_KEY: ${JSEARCH_API_KEY:-}
+      THEIRSTACK_API_KEY: ${THEIRSTACK_API_KEY:-}
+      CAREERJET_API_KEY: ${CAREERJET_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
