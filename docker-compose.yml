@@ -368,6 +368,8 @@ services:
       SCHEDULE_API_URL: http://schedule-api:8091
       # Umami Cloud site id (public, it is in every page): empty = no analytics.
       UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-4fba8964-3bc5-4c99-bb59-256a0da92756}
+      # Umami share link (read-only board shown in admin « Statistiques »): empty = hidden.
+      UMAMI_SHARE_URL: ${UMAMI_SHARE_URL:-}
     expose:
       - "3000"
 
