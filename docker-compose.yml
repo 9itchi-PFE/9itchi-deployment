@@ -99,7 +99,10 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY}
       RESUME_API_URL: http://resume-api:8082
       JOB_API_URL: http://job-api:8084
-      AI_PROVIDERS: ${AI_PROVIDERS:-gemini,openai}
+      AI_PROVIDERS: ${AI_PROVIDERS:-groq,gemini,openai}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+      GROQ_REASONING_EFFORT: ${GROQ_REASONING_EFFORT:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
