@@ -366,6 +366,8 @@ services:
       PAYMENTS_API_URL: http://payments-api:8089
       STATISTICS_API_URL: http://statistics-api:8090
       SCHEDULE_API_URL: http://schedule-api:8091
+      # Umami Cloud site id (public, it is in every page): empty = no analytics.
+      UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-4fba8964-3bc5-4c99-bb59-256a0da92756}
     expose:
       - "3000"
 
