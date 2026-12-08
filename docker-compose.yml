@@ -42,6 +42,7 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY}
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/users?sslmode=disable
       NOTIFICATION_API_URL: http://notification-api:8087
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       PAYMENTS_API_URL: http://payments-api:8089
       RESUME_API_URL: http://resume-api:8082
       EMAIL_API_URL: http://email-api:8085
@@ -62,6 +63,8 @@ services:
       MAILGUN_FROM_EMAIL: ${MAILGUN_FROM_EMAIL:-}
       MAILGUN_API_BASE: ${MAILGUN_API_BASE:-}
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       postgres:
         condition: service_healthy
     expose:
