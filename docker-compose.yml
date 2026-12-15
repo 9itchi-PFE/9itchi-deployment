@@ -56,6 +56,9 @@ services:
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
       MICROSOFT_REDIRECT_URL: ${NEXTAUTH_URL}/api/account/auth/microsoft/callback
+      # Video tutorials (Mux); uploads are refused without both.
+      MUX_TOKEN_ID: ${MUX_TOKEN_ID:-}
+      MUX_API_KEY: ${MUX_API_KEY:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       MAILGUN_API_KEY: ${MAILGUN_API_KEY:-}
@@ -259,6 +262,10 @@ services:
       ACCOUNT_API_URL: http://account-api:8081
       NOTIFICATION_API_URL: http://notification-api:8087
       ABLY_API_KEY: ${ABLY_API_KEY:-}
+      # Pictures sent in the chat; without all three they are refused.
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
     depends_on:
       postgres:
         condition: service_healthy
