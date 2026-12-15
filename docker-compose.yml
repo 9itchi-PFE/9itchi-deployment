@@ -56,6 +56,9 @@ services:
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
       MICROSOFT_REDIRECT_URL: ${NEXTAUTH_URL}/api/account/auth/microsoft/callback
+      # Video tutorials (Mux); uploads are refused without both.
+      MUX_TOKEN_ID: ${MUX_TOKEN_ID:-}
+      MUX_API_KEY: ${MUX_API_KEY:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       MAILGUN_API_KEY: ${MAILGUN_API_KEY:-}
